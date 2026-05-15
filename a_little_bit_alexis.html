@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Little Bit Alexis</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;image-rendering:pixelated;}
+body{background:#0d0520;font-family:'Press Start 2P',monospace;color:#fff;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:16px 0;}
+#game{width:640px;max-width:100%;background:#1a0a2e;border:4px solid #ff69b4;box-shadow:0 0 0 4px #8a2be2,0 0 0 8px #1a0a2e,0 0 0 12px #ff69b4;}
+#title-screen{text-align:center;padding:36px 20px;background:#1a0a2e;display:block;}
+.title-big{font-size:20px;color:#ff69b4;line-height:1.8;text-shadow:3px 3px #8a2be2;margin-bottom:6px;animation:blink-t 2.5s infinite;}
+.title-sub{font-size:6.5px;color:#da70d6;margin-bottom:16px;line-height:2.2;}
+.press-start{font-size:8px;color:#ffd700;animation:blink 1s infinite;margin-top:18px;cursor:pointer;padding:10px;display:inline-block;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes blink-t{0%,100%{opacity:1}80%{opacity:.85}}
+#scene{display:none;background:#1a0a2e;}
+#status-bar{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:#0d0520;border-bottom:3px solid #8a2be2;font-size:5.5px;flex-wrap:wrap;gap:5px;}
+.stat{color:#da70d6;}.stat span{color:#ffd700;}
+#loc-tag{font-size:4.5px;color:#39ff14;border:1px solid #39ff14;padding:2px 6px;}
+#scene-art{width:100%;height:190px;background:#0d0520;border-bottom:3px solid #8a2be2;display:flex;overflow:hidden;}
+#bg-wrap{flex:1;position:relative;overflow:hidden;}
+#bg-canvas{display:block;width:100%;height:100%;}
+#portrait-wrap{width:130px;min-width:130px;background:#0a0018;border-left:3px solid #8a2be2;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;}
+#portrait-canvas{display:block;}
+#portrait-name{font-size:4.5px;color:#ff69b4;text-align:center;padding:5px 4px;background:#0d0520;width:100%;border-top:2px solid #8a2be2;word-break:break-word;line-height:1.8;}
+#dialogue-box{padding:12px 16px 10px;background:#0d0520;border-bottom:3px solid #8a2be2;min-height:88px;}
+#speaker-name{font-size:7px;color:#ff69b4;margin-bottom:7px;text-shadow:1px 1px #8a2be2;}
+#dialogue-text{font-size:6px;color:#e8d5ff;line-height:2;min-height:50px;}
+#choices{padding:10px 16px;background:#1a0a2e;display:flex;flex-direction:column;gap:7px;}
+.choice-btn{font-family:'Press Start 2P',monospace;font-size:5.5px;color:#ddd;background:#2d1060;border:2px solid #8a2be2;padding:9px 12px;cursor:pointer;text-align:left;line-height:1.8;transition:background .08s;}
+.choice-btn::before{content:'▶ ';color:#ff69b4;}
+.choice-btn:hover,.choice-btn.active{background:#4a1a90;border-color:#ff69b4;color:#ffd700;}
+.choice-btn:active{transform:scale(.98);}
+#stats-panel{display:flex;gap:10px;padding:7px 12px;background:#0d0520;border-top:2px solid #8a2be2;flex-wrap:wrap;}
+.pip-label{font-size:4.5px;color:#da70d6;margin-bottom:3px;}
+.pips{display:flex;gap:2px;}
+.pip{width:9px;height:9px;background:#2d1060;border:1px solid #8a2be2;}
+.pip.on{background:#ff69b4;}
+.pip.gold{background:#ffd700;}
+.pip.green{background:#39ff14;}
+#game-over,#win-screen{display:none;text-align:center;padding:36px 20px;background:#1a0a2e;}
+.go-title{font-size:12px;color:#ff0055;text-shadow:3px 3px #8a2be2;line-height:1.8;margin-bottom:12px;}
+.win-title{font-size:10px;color:#ffd700;text-shadow:3px 3px #ff69b4;line-height:1.8;margin-bottom:12px;}
+.end-text{font-size:5.5px;color:#da70d6;line-height:2.2;margin-bottom:14px;max-width:440px;margin-left:auto;margin-right:auto;}
+.restart-btn{font-family:'Press Start 2P',monospace;font-size:7px;background:#ff69b4;color:#1a0a2e;border:none;padding:12px 22px;cursor:pointer;margin-top:10px;}
+.restart-btn:hover{background:#ffd700;}
+#cast-row{display:flex;justify-content:center;gap:6px;margin:10px 0;flex-wrap:wrap;}
+</style>
+</head>
+<body>
+<div id="game">
+<div id="title-screen">
+  <div class="title-big">A Little Bit<br>ALEXIS ✨</div>
+  <div class="title-sub">★ an 8-bit escape-from-schitt's-creek adventure ★</div>
+  <canvas id="title-canvas" width="168" height="90" style="display:block;margin:12px auto;width:240px;height:128px;"></canvas>
+  <div class="title-sub" style="font-size:5.5px;color:#aaa;line-height:2.4;">
+    You are Alexis Rose. You WILL escape this town.<br>
+    Navigate the whole cast. Watch your Fabulousness,<br>
+    Money and Escape meter. Ew, David.
+  </div>
+  <div class="press-start" onclick="startGame()">&gt; PRESS ENTER TO SLAY &lt;</div>
+  <div style="font-size:4.5px;color:#555;margin-top:8px;">Arrow keys or click to choose</div>
+</div>
+
+<div id="scene">
+  <div id="status-bar">
+    <div id="loc-tag">📍 SCHITT'S CREEK</div>
+    <div style="font-size:4.5px;color:#ffd700;">DAY <span id="day-num">1</span></div>
+    <div class="stat">✨ Fab: <span id="stat-fab">5</span>/10</div>
+    <div class="stat">💸 $$$: <span id="stat-money">3</span>/10</div>
+    <div class="stat">🏃 Esc: <span id="stat-escape">0</span>/10</div>
+  </div>
+  <div id="scene-art">
+    <div id="bg-wrap"><canvas id="bg-canvas" width="320" height="190"></canvas></div>
+    <div id="portrait-wrap">
+      <canvas id="portrait-canvas" width="100" height="148"></canvas>
+      <div id="portrait-name">ALEXIS</div>
+    </div>
+  </div>
+  <div id="dialogue-box">
+    <div id="speaker-name">ALEXIS ROSE</div>
+    <div id="dialogue-text">Loading...</div>
+  </div>
+  <div id="choices"></div>
+  <div id="stats-panel">
+    <div><div class="pip-label">FABULOUSNESS</div><div class="pips" id="pips-fab"></div></div>
+    <div><div class="pip-label">ESCAPE PROGRESS</div><div class="pips" id="pips-escape"></div></div>
+    <div><div class="pip-label">MONEY</div><div class="pips" id="pips-money"></div></div>
+  </div>
+</div>
+
+<div id="game-over">
+  <div class="go-title">STUCK IN<br>SCHITT'S CREEK</div>
+  <div id="cast-row"></div>
+  <div class="end-text" id="go-reason">David was right about everything. As usual.</div>
+  <button class="restart-btn" onclick="startGame()">TRY AGAIN, BESTIE ✨</button>
+</div>
+
+<div id="win-screen">
+  <div class="win-title">YOU ESCAPED!<br>★ A LITTLE BIT ★</div>
+  <canvas id="win-canvas" width="100" height="148" style="display:block;margin:10px auto;width:130px;height:193px;"></canvas>
+  <div class="end-text" id="win-reason">You absolute legend.</div>
+  <div class="end-text" style="color:#ffd700;font-size:5px;">Fabulousness: <span id="final-fab"></span>/10 | Days: <span id="final-days"></span></div>
+  <button class="restart-btn" onclick="startGame()">PLAY AGAIN ✨</button>
+</div>
+</div>
+
+<script>
+// ========== PIXEL SPRITE ENGINE ==========
+// All sprites are drawn on a normalized 18x34 pixel grid, then scaled up
+function px(ctx,x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+
+const SPR = {
+  alexis(c,ox,oy){const p=(x,y,w,h,col)=>px(c,ox+x,oy+y,w,h,col);
+    p(2,0,14,3,'#c8860a');p(1,1,16,2,'#e8a020');p(3,3,12,1,'#e8a020');
+    p(3,4,12,9,'#f5c8a0');
+    p(4,7,3,2,'#3a2a00');p(11,7,3,2,'#3a2a00');p(5,7,2,1,'#fff');p(12,7,2,1,'#fff');
+    p(7,11,5,1,'#cc6677');p(8,12,3,1,'#ff9999');
+    p(1,4,2,8,'#e8a020');p(15,4,2,8,'#e8a020');
+    p(3,13,12,9,'#ff69b4');p(1,14,2,6,'#f5c8a0');p(15,14,2,6,'#f5c8a0');
+    p(2,22,14,4,'#ff69b4');p(1,23,2,3,'#e85aa0');p(15,23,2,3,'#e85aa0');
+    p(5,26,3,5,'#f5c8a0');p(10,26,3,5,'#f5c8a0');
+    p(4,31,4,2,'#cc2266');p(10,31,5,2,'#cc2266');
+    p(0,3,1,1,'#ffd700');p(17,6,1,1,'#ffd700');p(0,18,1,1,'#ffd700');},
+  david(c,ox,oy){const p=(x,y,w,h,col)=>px(c,ox+x,oy+y,w,h,col);
+    p(2,0,14,4,'#1a0a00');p(1,2,16,3,'#2a1000');
+    p(3,4,12,9,'#e8b898');p(5,11,8,2,'#7a5a4a');
+    p(4,7,3,2,'#2a1800');p(11,7,3,2,'#2a1800');
+    p(3,6,4,1,'#000');p(11,6,4,1,'#000');
+    p(7,11,5,1,'#9a7060');
+    p(2,13,14,10,'#111');p(1,15,2,6,'#111');p(15,15,2,6,'#111');
+    p(3,23,5,8,'#222');p(10,23,5,8,'#222');p(5,23,4,8,'#1a1a1a');
+    p(2,31,6,2,'#111');p(10,31,6,2,'#111');
+    p(3,19,3,1,'#fff');},
+  moira(c,ox,oy){const p=(x,y,w,h,col)=>px(c,ox+x,oy+y,w,h,col);
+    p(0,0,18,6,'#0a0a0a');p(1,1,16,8,'#1a1a1a');
+    p(0,5,3,12,'#0a0a0a');p(15,5,3,12,'#0a0a0a');
+    p(3,6,12,9,'#f0e0d8');
+    p(4,9,4,2,'#1a0a0a');p(11,9,4,2,'#1a0a0a');
+    p(3,9,1,1,'#1a0a0a');p(15,9,1,1,'#1a0a0a');
+    p(5,8,2,1,'#c0a0b0');p(11,8,2,1,'#c0a0b0');
+    p(7,13,5,2,'#cc0033');p(8,12,3,1,'#ff3355');
+    p(2,15,14,12,'#0d0d0d');p(1,17,2,8,'#0d0d0d');p(15,17,2,8,'#0d0d0d');
+    p(4,15,10,3,'#fff');p(3,16,2,2,'#eee');p(13,16,2,2,'#eee');
+    p(1,27,16,5,'#0d0d0d');p(0,28,2,4,'#0d0d0d');p(16,28,2,4,'#0d0d0d');
+    p(7,20,2,2,'#cc00ff');p(11,20,2,2,'#0099ff');p(4,23,2,2,'#ff6600');
+    p(3,31,4,2,'#cc0033');p(11,31,4,2,'#cc0033');},
+  johnny(c,ox,oy){const p=(x,y,w,h,col)=>px(c,ox+x,oy+y,w,h,col);
+    p(2,0,14,4,'#aaaaaa');p(3,1,12,4,'#cccccc');
+    p(3,4,12,9,'#d8a888');
+    p(4,7,3,2,'#5a3a2a');p(11,7,3,2,'#5a3a2a');
+    p(6,11,7,1,'#b08060');p(7,12,5,1,'#b08060');
+    p(2,13,14,10,'#1a2a5a');p(1,15,2,7,'#1a2a5a');p(15,15,2,7,'#1a2a5a');
+    p(7,13,4,10,'#ffffff');p(8,14,2,9,'#cc2244');
+    p(3,23,5,9,'#15224a');p(10,23,5,9,'#15224a');p(5,23,4,9,'#0d1a3a');
+    p(2,32,6,1,'#1a1a1a');p(10,32,6,1,'#1a1a1a');},
+  stevie(c,ox,oy){const p=(x,y,w,h,col)=>px(c,ox+x,oy+y,w,h,col);
+    p(2,0,14,5,'#2a1a0a');p(1,1,16,4,'#3a2a10');p(3,4,12,2,'#2a1a0a');
+    p(3,5,12,9,'#c8a888');
+    p(4,8,3,2,'#3a2a1a');p(11,8,3,2,'#3a2a1a');
+    p(4,8,3,1,'#222');p(11,8,3,1,'#222');
+    p(8,12,5,1,'#a08060');p(12,11,1,1,'#a08060');
+    p(2,14,14,10,'#5a3a2a');p(1,16,2,6,'#5a3a2a');p(15,16,2,6,'#5a3a2a');
+    p(4,14,2,10,'#6a4a3a');p(8,14,2,10,'#6a4a3a');p(12,14,2,10,'#6a4a3a');
+    p(2,18,14,2,'#6a4a3a');p(2,22,14,1,'#6a4a3a');
+    p(3,24,5,8,'#2a3a5a');p(10,24,5,8,'#2a3a5a');p(5,24,4,8,'#1e2e4a');
+    p(2,32,6,2,'#3a2a10');p(10,32,6,2,'#3a2a10');},
+  twyla(c,ox,oy){const p=(x,y,w,h,col)=>px(c,ox+x,oy+y,w,h,col);
+    p(2,0,14,4,'#8a5a20');p(3,1,12,5,'#aa7030');p(14,3,4,8,'#8a5a20');
+    p(3,4,12,9,'#e8c090');
+    p(4,7,3,2,'#5a3a10');p(11,7,3,2,'#5a3a10');p(5,7,1,1,'#fff');p(12,7,1,1,'#fff');
+    p(6,11,7,1,'#cc8866');p(7,12,5,1,'#ee9966');p(6,11,1,2,'#cc8866');p(12,11,1,2,'#cc8866');
+    p(3,13,12,10,'#ffe8c0');p(2,15,2,7,'#ffe8c0');p(14,15,2,7,'#ffe8c0');
+    p(5,13,8,10,'#2a8a7a');p(8,14,3,2,'#ffd700');
+    p(3,23,12,8,'#ffe8c0');
+    p(3,31,5,2,'#8a5a20');p(10,31,5,2,'#8a5a20');
+    p(15,18,5,3,'#c87020');p(16,17,3,2,'#f0a050');p(17,16,1,2,'#ffd070');},
+  roland(c,ox,oy){const p=(x,y,w,h,col)=>px(c,ox+x,oy+y,w,h,col);
+    p(1,2,4,4,'#8a6a30');p(13,2,4,4,'#8a6a30');
+    p(2,1,14,12,'#d8a870');p(1,3,2,8,'#d8a870');p(15,3,2,8,'#d8a870');
+    p(3,13,12,4,'#c89860');
+    p(4,6,3,2,'#5a3a00');p(11,6,3,2,'#5a3a00');
+    p(5,5,2,1,'#7a5a20');p(11,5,2,1,'#7a5a20');
+    p(5,10,9,2,'#aa6040');p(6,11,7,2,'#cc7050');
+    p(7,10,2,1,'#fff');p(10,10,2,1,'#fff');
+    p(2,17,14,11,'#3a6a3a');p(1,19,2,7,'#3a6a3a');p(15,19,2,7,'#3a6a3a');
+    p(7,17,4,11,'#eeeeee');
+    p(2,28,6,5,'#2a4a2a');p(10,28,6,5,'#2a4a2a');p(5,28,5,5,'#1e3e1e');
+    p(1,33,7,1,'#3a2a10');p(10,33,7,1,'#3a2a10');},
+  jocelyn(c,ox,oy){const p=(x,y,w,h,col)=>px(c,ox+x,oy+y,w,h,col);
+    p(0,0,18,5,'#e8c020');p(1,1,16,7,'#ffd700');
+    p(0,5,3,10,'#e8c020');p(15,5,3,10,'#e8c020');
+    p(3,5,12,9,'#f0c898');
+    p(4,8,3,2,'#3a2060');p(11,8,3,2,'#3a2060');p(4,7,3,1,'#000');p(11,7,3,1,'#000');
+    p(6,12,7,1,'#cc7766');p(7,13,5,1,'#dd8877');
+    p(2,14,14,10,'#ff99bb');p(1,16,2,6,'#ff99bb');p(15,16,2,6,'#ff99bb');
+    p(3,24,5,8,'#c8a870');p(10,24,5,8,'#c8a870');p(5,24,4,8,'#b89860');
+    p(2,32,6,2,'#aa8850');p(10,32,6,2,'#aa8850');},
+  ted(c,ox,oy){const p=(x,y,w,h,col)=>px(c,ox+x,oy+y,w,h,col);
+    p(2,0,14,4,'#6a3a10');p(3,1,12,4,'#8a5020');
+    p(3,4,12,9,'#d8a878');
+    p(4,7,3,2,'#3a2a10');p(11,7,3,2,'#3a2a10');p(5,7,1,1,'#fff');p(12,7,1,1,'#fff');
+    p(6,11,7,2,'#c08060');p(7,12,5,1,'#d09070');p(7,11,2,1,'#fff');p(10,11,2,1,'#fff');
+    p(2,13,14,11,'#f0f0f0');p(1,15,2,7,'#f0f0f0');p(15,15,2,7,'#f0f0f0');
+    p(6,13,6,11,'#4a90cc');p(12,16,4,3,'#fff');p(13,17,2,1,'#3a90cc');
+    p(3,24,5,8,'#c8aa70');p(10,24,5,8,'#c8aa70');p(5,24,4,8,'#b89a60');
+    p(2,32,6,2,'#7a5a20');p(10,32,6,2,'#7a5a20');
+    p(15,22,3,2,'#fff');p(15,21,1,2,'#fff');p(17,21,1,2,'#fff');p(16,23,1,1,'#ffaaaa');},
+  ray(c,ox,oy){const p=(x,y,w,h,col)=>px(c,ox+x,oy+y,w,h,col);
+    p(2,0,14,4,'#1a0a00');p(3,1,12,5,'#2a1500');p(9,0,5,3,'#3a2000');
+    p(3,4,12,9,'#d0905a');
+    p(4,7,3,2,'#3a2000');p(11,7,3,2,'#3a2000');
+    p(3,6,4,1,'#1a0a00');p(11,6,4,1,'#1a0a00');
+    p(5,11,9,2,'#aa6040');p(6,12,7,2,'#cc7050');p(6,11,2,1,'#fff');p(9,11,2,1,'#fff');p(12,11,1,1,'#fff');
+    p(2,13,14,10,'#aa6030');p(1,15,2,7,'#aa6030');p(15,15,2,7,'#aa6030');
+    p(6,13,6,10,'#ffffee');p(8,14,2,9,'#3355aa');
+    p(15,19,3,2,'#ffd700');p(16,18,1,1,'#888');
+    p(3,23,5,9,'#663300');p(10,23,5,9,'#663300');p(5,23,4,9,'#552800');
+    p(2,32,6,2,'#2a1a00');p(10,32,6,2,'#2a1a00');},
+  patrick(c,ox,oy){const p=(x,y,w,h,col)=>px(c,ox+x,oy+y,w,h,col);
+    p(3,0,12,4,'#5a3010');p(2,1,14,4,'#6a4020');
+    p(3,4,12,9,'#d0a070');
+    p(4,7,3,2,'#3a2010');p(11,7,3,2,'#3a2010');
+    p(7,11,5,1,'#b08060');p(8,12,3,1,'#c09070');
+    p(2,13,14,10,'#3a6a5a');p(1,15,2,7,'#3a6a5a');p(15,15,2,7,'#3a6a5a');
+    p(6,13,6,10,'#f5f0e8');
+    p(3,15,3,8,'#2a5a4a');p(12,15,3,8,'#2a5a4a');
+    p(7,17,4,3,'#fff');p(8,18,2,1,'#ff69b4');
+    p(3,23,5,9,'#8a7050');p(10,23,5,9,'#8a7050');p(5,23,4,9,'#7a6040');
+    p(2,32,6,2,'#4a3010');p(10,32,6,2,'#4a3010');},
+  ronnie(c,ox,oy){const p=(x,y,w,h,col)=>px(c,ox+x,oy+y,w,h,col);
+    p(2,0,14,5,'#1a0a00');p(3,1,12,5,'#2a1500');
+    p(3,5,12,9,'#7a4a20');
+    p(4,8,3,2,'#2a1000');p(11,8,3,2,'#2a1000');p(4,7,3,1,'#1a0a00');p(11,7,3,1,'#1a0a00');
+    p(7,12,5,1,'#7a4a30');
+    p(2,14,14,10,'#2a4a2a');p(1,16,2,7,'#2a4a2a');p(15,16,2,7,'#2a4a2a');
+    p(4,14,10,10,'#cc8800');p(6,14,6,10,'#2a4a2a');
+    p(4,17,10,2,'#ffbb00');p(4,21,10,2,'#ffbb00');
+    p(3,24,5,8,'#1e3e1e');p(10,24,5,8,'#1e3e1e');p(5,24,4,8,'#162e16');
+    p(2,32,6,2,'#3a2a10');p(10,32,6,2,'#3a2a10');
+    p(15,18,2,12,'#888');p(14,17,4,2,'#666');}
+};
+
+function drawChar(canvas, name){
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#0a0018'; ctx.fillRect(0,0,W,H);
+  // floor
+  ctx.fillStyle='#8a2be2'; ctx.fillRect(0,H-5,W,2);
+  // shadow
+  ctx.fillStyle='rgba(138,43,226,0.3)'; ctx.fillRect(W/2-22,H-7,44,5);
+  const fn = SPR[name];
+  if(!fn) return;
+  const S=3, SW=18, SH=34;
+  const offX=Math.floor((W-SW*S)/2), offY=H-SH*S-8;
+  ctx.save(); ctx.scale(S,S);
+  fn(ctx, Math.floor(offX/S), Math.floor(offY/S));
+  ctx.restore();
+}
+
+// ========== BACKGROUND DRAWING ==========
+function drawBG(type){
+  const canvas=document.getElementById('bg-canvas');
+  const ctx=canvas.getContext('2d');
+  const W=320,H=190;
+  ctx.clearRect(0,0,W,H);
+  const p=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
+  const rng=(seed)=>{let s=seed;return()=>{s=(s*1664525+1013904223)&0xffffffff;return (s>>>0)/0xffffffff;};};
+
+  if(type==='motel'){
+    p(0,0,W,H,'#1a0a2e');
+    for(let i=0;i<H;i+=12) p(0,i,W,10,i%24===0?'#3a2000':'#2d1800');
+    p(40,20,60,50,'#7ab8e0');p(42,22,56,46,'#5a90c0');p(70,22,2,46,'#3a70a0');p(42,47,56,2,'#3a70a0');
+    p(36,18,68,4,'#5a3a10');p(36,70,68,4,'#5a3a10');
+    p(50,82,100,18,'#1a0060');p(60,86,80,10,'#3300cc');
+    ctx.fillStyle='#ffd700';ctx.font='bold 8px monospace';ctx.fillText('ROSE MOTEL',56,99);
+    p(180,100,120,60,'#4a2060');p(185,92,110,13,'#6a3080');
+    p(190,105,100,50,'#ff69b4');p(190,105,45,50,'#e85aa0');p(230,105,2,50,'#e85aa0');
+    p(165,80,15,65,'#2a1040');p(155,76,35,8,'#ffd700');p(158,68,28,12,'#ffeeaa');
+    p(0,165,W,25,'#1a0a10');for(let i=0;i<W;i+=20)p(i,165,18,23,'#220a18');
+  }
+  else if(type==='town'){
+    p(0,0,W,130,'#1a1a4a');
+    const r=rng(42);for(let i=0;i<40;i++)p(Math.floor(r()*W),Math.floor(r()*90),1,1,'#fff');
+    p(0,130,W,60,'#2a5a2a');for(let i=0;i<W;i+=24)p(i,130,20,8,'#2a6a2a');
+    // general store
+    p(10,55,75,80,'#5a3a00');p(12,60,71,30,'#c8a060');p(15,65,25,18,'#8ad4ff');p(45,65,25,18,'#8ad4ff');p(20,85,16,50,'#8a5040');
+    ctx.fillStyle='#ffd700';ctx.font='5px monospace';ctx.fillText('GENERAL',15,55);
+    // cafe
+    p(95,62,68,73,'#7a2a00');p(100,67,58,23,'#e8c080');p(103,72,18,10,'#8ad4ff');p(128,72,18,10,'#8ad4ff');p(107,87,15,48,'#cc5050');
+    ctx.fillStyle='#ff69b4';ctx.font='5px monospace';ctx.fillText('CAFÉ',105,62);ctx.fillText('TROPICAL',101,68);
+    // town hall
+    p(178,35,80,100,'#2a2a7a');p(181,40,74,38,'#aaaaf0');p(185,45,28,15,'#8ad4ff');p(220,45,28,15,'#8ad4ff');p(185,62,28,15,'#8ad4ff');p(220,62,28,15,'#8ad4ff');p(198,78,28,57,'#5555aa');
+    p(213,23,8,15,'#aaaaff');p(213,23,16,8,'#ff3333');
+    ctx.fillStyle='#fff';ctx.font='4.5px monospace';ctx.fillText('TOWN HALL',183,35);
+    // rose apothecary
+    p(270,57,48,78,'#3a1060');p(273,62,42,23,'#da70d6');p(276,65,14,10,'#ffd700');p(296,65,12,10,'#ffd700');p(278,83,28,52,'#9040d0');
+    ctx.fillStyle='#ffd700';ctx.font='4.5px monospace';ctx.fillText('ROSE',277,57);ctx.fillText('APOTH.',274,62);
+    p(0,158,W,12,'#333');for(let i=0;i<W;i+=25)p(i,163,12,3,'#ffd700');
+  }
+  else if(type==='cafe'){
+    p(0,0,W,H,'#4a2a00');
+    for(let i=0;i<H;i+=14)p(0,i,W,12,i%28===0?'#5a3400':'#4a2a00');
+    p(0,100,W,90,'#8a5a20');p(0,98,W,6,'#aa7030');
+    p(20,15,185,68,'#1a0a00');p(25,20,175,58,'#0d0500');
+    ctx.fillStyle='#ffd700';ctx.font='7px monospace';ctx.fillText('☕ CAFÉ TROPICAL',30,34);
+    ctx.fillStyle='#c8a060';ctx.font='5px monospace';
+    ctx.fillText('Muffins.......$2.50',30,48);ctx.fillText('Coffee........$1.75',30,60);ctx.fillText('Schitt Special...?',30,72);
+    p(218,22,72,76,'#2a2a2a');p(222,26,64,28,'#444');p(232,30,44,13,'#222');p(242,60,22,18,'#333');p(247,62,12,14,'#c0c0c0');
+    p(247,55,10,8,'#ffd700');
+    for(let x=20;x<W-20;x+=50){p(x,118,30,10,'#aa7030');p(x+10,128,10,30,'#8a5a20');}
+    p(118,0,4,42,'#888');p(98,42,44,18,'#ffd700');p(103,47,34,8,'#ffeeaa');
+    p(0,0,W,8,'#ff69b4');ctx.fillStyle='#fff';ctx.font='5px monospace';ctx.fillText("★ SCHITT'S CREEK'S FINEST DINING ★",8,6);
+  }
+  else if(type==='lobby'){
+    for(let x=0;x<W;x+=20)for(let y=0;y<H;y+=20)p(x,y,18,18,'#301070');
+    for(let x=0;x<W;x+=20)for(let y=0;y<H;y+=20)p(x+8,y+4,4,10,'#401090');
+    p(0,110,W,80,'#6a40a0');p(0,108,W,6,'#8a60c0');
+    p(20,105,W-40,8,'#da70d6');
+    p(120,72,60,38,'#1a0a2e');p(125,76,50,28,'#0a0018');p(122,108,66,5,'#0d0520');
+    p(60,22,200,48,'#1a0060');p(70,27,180,38,'#0d0040');
+    ctx.fillStyle='#ffd700';ctx.font='bold 8px monospace';ctx.fillText('✦ ROSE MOTEL ✦',78,52);
+    for(let i=0;i<5;i++){p(55+i*30,82,12,4,'#ffd700');p(59+i*30,86,4,10,'#aa8800');}
+    p(0,145,W,45,'#3a0060');for(let x=0;x<W;x+=18)p(x,145,16,43,'#4a1070');
+    p(268,88,22,52,'#3a2a00');p(254,68,48,24,'#1a5a1a');p(258,56,42,18,'#2a6a2a');p(264,48,30,14,'#3a7a3a');
+  }
+  else if(type==='highway'){
+    p(0,0,W,105,'#050518');
+    const r=rng(7);for(let i=0;i<55;i++)p(Math.floor(r()*W),Math.floor(r()*95),r()>.8?2:1,1,'#fff');
+    p(260,14,20,20,'#ffffd0');p(264,16,16,16,'#ffffe8');p(256,12,4,4,'#050518');
+    for(let x=0;x<W;x+=22){const h=18+Math.floor((x*13)%27);p(x,102-h,16,h,'#0a2a0a');}
+    p(0,103,W,87,'#1a1a1a');p(0,100,W,7,'#2a2a2a');
+    for(let i=0;i<W;i+=35)p(i,140,18,5,'#ffd700');
+    p(0,100,W,3,'#fff');p(0,185,W,3,'#fff');
+    p(38,48,168,28,'#004400');p(42,52,160,20,'#005500');
+    ctx.fillStyle='#ffffff';ctx.font='bold 8px monospace';ctx.fillText('→ TO THE CITY',48,66);
+    p(98,34,4,18,'#888');p(98,76,4,24,'#888');
+  }
+  else if(type==='apothecary'){
+    p(0,0,W,H,'#e8e0d0');
+    for(let y=18;y<115;y+=33){p(8,y,W-16,5,'#8a6a40');const r=rng(y);for(let x=18;x<W-18;x+=26){const col='#'+Math.floor(r()*0x888888+0x444444).toString(16).padStart(6,'0');p(x,y-22,18,22,col);}}
+    p(200,8,105,80,'#d0e8ff');p(210,10,82,74,'#c0d8ff');p(250,8,4,80,'#8a6a40');p(200,48,105,4,'#8a6a40');
+    p(0,122,W,68,'#5a3a10');p(0,120,W,6,'#7a5a20');
+    for(let x=18;x<175;x+=28){p(x,92,22,28,'#'+(Math.floor(Math.random()*0xffffff)).toString(16).padStart(6,'0'));p(x+3,97,16,7,'#fff');}
+    p(28,0,210,17,'#1a0a2e');ctx.fillStyle='#ffd700';ctx.font='bold 7px monospace';ctx.fillText('✦ ROSE APOTHECARY ✦',34,13);
+    p(78,0,4,33,'#ccc');p(68,33,26,14,'#fffbe0');
+  }
+  else if(type==='outside'){
+    p(0,0,W,115,'#1a1a4a');
+    const r=rng(13);for(let i=0;i<45;i++)p(Math.floor(r()*W),Math.floor(r()*85),1,1,'#fff');
+    p(0,115,W,75,'#2a5a2a');for(let i=0;i<W;i+=15)p(i,115,12,8,'#3a6a3a');
+    p(0,132,W,20,'#1a3a6a');for(let i=0;i<W;i+=10)p(i,135,8,4,'#2a4a8a');for(let i=5;i<W;i+=12)p(i,140,6,2,'#aaddff');
+    ctx.fillStyle='#aaddff';ctx.font='5px monospace';ctx.fillText("SCHITT'S CREEK",95,147);
+    for(let x=0;x<W;x+=38){p(x+4,58,10,60,'#3a2a00');p(x,34,20,33,'#1a4a1a');p(x+2,18,16,23,'#2a5a2a');p(x+5,6,10,16,'#3a6a2a');}
+    for(let x=0;x<W;x+=15){p(x,102,3,30,'#5a3a10');p(x,102,14,3,'#7a5a20');}
+  }
+  else if(type==='city'){
+    p(0,0,W,H,'#050512');
+    const r=rng(99);for(let i=0;i<65;i++)p(Math.floor(r()*W),Math.floor(r()*65),1,1,'#fff');
+    [[0,28,24],[26,8,30],[58,38,22],[82,3,38],[124,18,30],[156,0,40],[198,14,28],[228,28,26],[256,6,30],[288,16,34]].forEach(([x,y,w],i)=>{
+      const cols=['#0a0a1e','#0d0d28','#1a1a3a','#0a102e','#050520','#0d1535','#0a0a2a','#1a1228','#08082a','#0a0a1e'];
+      p(x,y,w,H-y,cols[i]);
+      for(let wy=y+5;wy<H-5;wy+=10)for(let wx=x+4;wx<x+w-4;wx+=7)if(r()>0.35)p(wx,wy,4,6,'#ffd700');
+    });
+    p(0,160,W,30,'#0a0a0a');for(let i=0;i<W;i+=15)p(i,157,8,7,'#ffd700');
+    p(78,143,52,18,'#ffd700');p(81,138,44,10,'#ffd700');p(82,140,42,8,'#aaddff');p(78,155,12,6,'#333');p(108,155,12,6,'#333');
+    ctx.fillStyle='#ffd700';ctx.font='bold 7px monospace';ctx.fillText('✨ TORONTO ✨',92,184);
+  }
+}
+
+// ========== SCENES ==========
+const SCENES = [
+  {id:'start',loc:'ROSE MOTEL — ROOM',speaker:'ALEXIS ROSE',char:'alexis',art:'motel',
+   text:"Ugh. I woke up in this wood-paneled room AGAIN. The Wi-Fi password is 'schittscreek1' which is a literal war crime. I need to get out of this town. Like, today. What's my first move?",
+   choices:[
+    {t:"Post an Instagram selfie — let my Dubai contacts know I'm alive",e:{fab:2,money:-1,escape:1},n:'insta'},
+    {t:"Go find Stevie — she knows everything about escaping this place",e:{fab:0,money:0,escape:1},n:'stevie_morning'},
+    {t:"Ask Moira for money. She literally OWES me.",e:{fab:-1,money:2,escape:1},n:'moira_money'},
+    {t:"Raid David's Balenciaga wardrobe for something sellable",e:{fab:1,money:2,escape:0},n:'david_raid'},
+   ]},
+  {id:'insta',loc:'ROSE MOTEL — ROOM',speaker:'ALEXIS ROSE',char:'alexis',art:'motel',
+   text:"40,000 likes on the 'rustic era 🤍' selfie. A DM from Stavros — he says he knows people who can get me a flight out. This is literally happening right now.",
+   choices:[
+    {t:"DM Stavros immediately — this is the way out",e:{fab:1,money:0,escape:2},n:'stavros'},
+    {t:"Keep posting — build momentum, then find David to write captions",e:{fab:2,money:0,escape:1},n:'david_captions'},
+    {t:"Call literally every contact in my phone until someone helps",e:{fab:0,money:0,escape:2},n:'phone_blitz'},
+   ]},
+  {id:'stavros',loc:'ROSE MOTEL — ROOM',speaker:'ALEXIS ROSE',char:'alexis',art:'motel',
+   text:"Stavros says he can get me to Toronto but needs $500 in crypto first. Which is... a completely normal thing he says. He said something similar in Monaco.",
+   choices:[
+    {t:"Send the crypto. Stavros is mostly reliable. Probably.",e:{fab:0,money:-3,escape:2},n:'stavros_scam'},
+    {t:"Tell Stevie — she'll clock this immediately",e:{fab:0,money:0,escape:1},n:'stevie_stavros'},
+    {t:"Negotiate. My personal brand is worth more than $500.",e:{fab:1,money:0,escape:1},n:'brand_idea'},
+   ]},
+  {id:'stavros_scam',loc:'ROSE MOTEL — ROOM',speaker:'ALEXIS ROSE',char:'alexis',art:'motel',
+   text:"...Stavros hasn't replied in 4 days. His Instagram is now private. You know what? This happened with a sheik once and that turned out mostly fine.",
+   choices:[
+    {t:"Pick yourself up and go talk to Patrick at the store",e:{fab:2,money:0,escape:1},n:'patrick_store'},
+    {t:"Tell Moira. She LOVES a villain saga.",e:{fab:1,money:0,escape:1},n:'moira_villain'},
+   ]},
+  {id:'stevie_stavros',loc:'ROSE MOTEL — LOBBY',speaker:'STEVIE BUDD',char:'stevie',art:'lobby',
+   text:"Stevie looks at the DM and blinks twice. 'That is a textbook scam, Alexis. The crypto. The vague connections. All of it.' She seems almost impressed you considered it.",
+   choices:[
+    {t:"'Okay but WHAT IF it's not though?' ...you send the crypto",e:{fab:-1,money:-3,escape:1},n:'stavros_scam'},
+    {t:"'Okay, fine. Help me think of another way out, then?'",e:{fab:1,money:0,escape:2},n:'stevie_plan'},
+   ]},
+  {id:'stevie_morning',loc:'ROSE MOTEL — LOBBY',speaker:'STEVIE BUDD',char:'stevie',art:'lobby',
+   text:"Stevie is behind the front desk, eating cereal, staring at nothing. 'Oh. It's you.' She says it like a fact, not a greeting. You actually love her for it.",
+   choices:[
+    {t:"'Stevie, I need to escape this town. Help me make a plan.'",e:{fab:0,money:0,escape:2},n:'stevie_plan'},
+    {t:"'Have any guests checked out and accidentally left a car?'",e:{fab:0,money:0,escape:1},n:'stevie_car'},
+    {t:"'Tell me everything weird about everyone in town. Research.'",e:{fab:1,money:0,escape:1},n:'stevie_gossip'},
+   ]},
+  {id:'stevie_plan',loc:'ROSE MOTEL — LOBBY',speaker:'STEVIE BUDD',char:'stevie',art:'lobby',
+   text:"Stevie thinks. 'Okay. Bus to Elmdale, connection to the city. Or the travel rep from Toronto coming Thursday. Or Ray — he'll drive anyone anywhere if you compliment his car enough.'",
+   choices:[
+    {t:"'The travel rep. I NEED the travel rep.'",e:{fab:1,money:0,escape:2},n:'cafe_travel_rep'},
+    {t:"'The bus. I can do the bus.' Take the Elmdale connection.",e:{fab:-1,money:-1,escape:3},n:'elmdale'},
+    {t:"'Ray it is.' God help you.",e:{fab:-1,money:-1,escape:2},n:'ray_drive'},
+   ]},
+  {id:'stevie_car',loc:'ROSE MOTEL — LOBBY',speaker:'STEVIE BUDD',char:'stevie',art:'lobby',
+   text:"'Mr. Patterson in room 4 left his keys by mistake.' She holds them up. 'Obviously I'm not telling you to take them.' She puts them on the counter. She looks away.",
+   choices:[
+    {t:"Take the keys. Mr. Patterson got a free vacation, really.",e:{fab:-1,money:0,escape:3},n:'borrowed_car'},
+    {t:"'Stevie, I can't. Help me find the right way.'",e:{fab:2,money:0,escape:1},n:'stevie_plan'},
+   ]},
+  {id:'stevie_gossip',loc:'ROSE MOTEL — LOBBY',speaker:'STEVIE BUDD',char:'stevie',art:'lobby',
+   text:"'Roland owes three parking tickets. Jocelyn has an aunt in Toronto. Patrick has a contact at a talent agency in the city. And Ray still owes me twenty dollars.'",
+   choices:[
+    {t:"'Patrick and the talent agency. Tell me EVERYTHING.'",e:{fab:1,money:0,escape:2},n:'patrick_music'},
+    {t:"'Jocelyn's aunt in Toronto — I need that number immediately.'",e:{fab:0,money:0,escape:2},n:'jocelyn_aunt'},
+   ]},
+  {id:'moira_money',loc:'ROSE MOTEL — ROOM',speaker:'MOIRA ROSE',char:'moira',art:'motel',
+   text:"'Alexis, my CREDIT CARD was seized along with the yacht, the Hamptons house, and your father's dignity. We are PAUPERS. Exquisitely dressed, devastatingly miserable paupers.'",
+   choices:[
+    {t:"'Moira, your WIG COLLECTION is worth a fortune. Let me sell a few.'",e:{fab:2,money:1,escape:0},n:'wig_sale'},
+    {t:"'What about your ACTING connections? Someone must owe you a favour.'",e:{fab:1,money:0,escape:2},n:'moira_acting'},
+    {t:"'...I love you, Mom.' Then go quietly find Dad.",e:{fab:1,money:0,escape:0},n:'johnny_office'},
+   ]},
+  {id:'moira_villain',loc:'ROSE MOTEL — ROOM',speaker:'MOIRA ROSE',char:'moira',art:'motel',
+   text:"Moira listens to the Stavros story with INTENSE interest. 'He sounds MONSTROUS. Like Viktor in The Crows — utterly without moral texture. I played opposite someone like that in Sunrise Bay, Season 4.'",
+   choices:[
+    {t:"'Focus, Moira. How do I actually get to the city?'",e:{fab:0,money:0,escape:1},n:'moira_acting'},
+    {t:"Let Moira do the full 40-minute monologue. She deserves this.",e:{fab:2,money:0,escape:0},n:'moira_monologue'},
+   ]},
+  {id:'moira_monologue',loc:'ROSE MOTEL — ROOM',speaker:'MOIRA ROSE',char:'moira',art:'motel',
+   text:"Forty minutes. Not one pause. At the end, Moira takes your hands. 'Alexis. Go. A Rose blooms where she is planted but THRIVES where she is DESTINED to be.' You didn't understand all of it. But.",
+   choices:[
+    {t:"This is everything. Go. With her blessing. Inspired.",e:{fab:3,money:0,escape:2},n:'town_square'},
+    {t:"'Can I borrow $40 for a bus ticket?' 'Absolutely not, darling.' Okay.",e:{fab:1,money:0,escape:1},n:'johnny_office'},
+   ]},
+  {id:'moira_acting',loc:'ROSE MOTEL — ROOM',speaker:'MOIRA ROSE',char:'moira',art:'motel',
+   text:"Moira makes three phone calls with enormous theatrical pauses. On the third, something shifts. 'Herb Ertlinger. Fruit wine. Needs a spokesperson. In the CITY, Alexis. It pays.'",
+   choices:[
+    {t:"'Moira. You just got me a JOB in the CITY. I have to kiss you.'",e:{fab:2,money:3,escape:4},n:'final_push'},
+    {t:"'I'm a spokesperson for fruit wine.' Dignified pause. 'Yes. Fine. Obviously yes.'",e:{fab:0,money:3,escape:4},n:'final_push'},
+   ]},
+  {id:'wig_sale',loc:'ROSE MOTEL — ROOM',speaker:'MOIRA ROSE',char:'moira',art:'motel',
+   text:"You listed 3 of Moira's wigs on eBay. They sold in 8 minutes. Moira found out. She looked at you for a long time. 'Those were the expendables,' she finally said. 'I always knew.'",
+   choices:[
+    {t:"Use the money for a bus ticket straight to Elmdale and beyond",e:{fab:0,money:2,escape:3},n:'elmdale'},
+    {t:"Give Moira half. She's been through enough.",e:{fab:3,money:1,escape:1},n:'town_square'},
+   ]},
+  {id:'david_raid',loc:'ROSE MOTEL — ROOM',speaker:'DAVID ROSE',char:'david',art:'motel',
+   text:"'OH MY GOD. ALEXIS. That was a BALENCIAGA sweater. It was VINTAGE. I carried that across THREE CONTINENTS — WHY are you like this??'",
+   choices:[
+    {t:"'David. I need money to escape. Please just HELP ME.'",e:{fab:0,money:0,escape:1},n:'david_helps'},
+    {t:"Sell the sweater anyway. $180 is $180.",e:{fab:-2,money:3,escape:0},n:'david_mad'},
+    {t:"'Split the profits 60/40. You keep the 60.' Very generous.",e:{fab:0,money:2,escape:0},n:'david_partner'},
+   ]},
+  {id:'david_captions',loc:'ROSE MOTEL — ROOM',speaker:'DAVID ROSE',char:'david',art:'motel',
+   text:"David looks at your phone and actually inhales sharply. 'Okay, this photo is... against all odds, it's working. The lighting is objectively good.' He sits down. 'Fine. Let me.'",
+   choices:[
+    {t:"Let David write the captions. He has taste. Annoying, perfect taste.",e:{fab:2,money:1,escape:2},n:'viral_moment'},
+    {t:"'While you do that — help me actually LEAVE too?'",e:{fab:1,money:0,escape:2},n:'david_helps'},
+   ]},
+  {id:'david_helps',loc:'ROSE MOTEL — ROOM',speaker:'DAVID ROSE',char:'david',art:'motel',
+   text:"'Fine. FINE.' David writes a full press release titled A Socialite's Journey of Radical Reinvention. It's stunning. He sent it to Patrick. Patrick sent it to someone. A journalist is coming.",
+   choices:[
+    {t:"A BuzzFeed reporter is coming. This is actually working.",e:{fab:2,money:1,escape:3},n:'viral_moment'},
+    {t:"'David. Thank you. You're kind of amazing.' He hates that you said that.",e:{fab:2,money:0,escape:2},n:'town_square'},
+   ]},
+  {id:'david_mad',loc:'ROSE MOTEL — ROOM',speaker:'DAVID ROSE',char:'david',art:'motel',
+   text:"David put tape down the middle of the room and is not speaking to you. You stepped over the line twice just to see what happened. Both times he made a sound like a wounded seal.",
+   choices:[
+    {t:"Apologize properly. You need allies, not tape borders.",e:{fab:0,money:0,escape:1},n:'david_helps'},
+    {t:"Leave the room entirely. The town awaits.",e:{fab:0,money:0,escape:1},n:'town_square'},
+   ]},
+  {id:'david_partner',loc:'ROSE MOTEL — ROOM',speaker:'DAVID ROSE',char:'david',art:'motel',
+   text:"David sits very still. 'If I help you get out of here... will you take me with you?' Oh. Oh no. Oh no you will absolutely not cry about this.",
+   choices:[
+    {t:"'David. Obviously. Obviously I'll take you with me.'",e:{fab:3,money:0,escape:2},n:'sibling_plan'},
+    {t:"'Let's escape together. Rose vs. Schitt's Creek.' 'Don't call it that.'",e:{fab:2,money:0,escape:3},n:'sibling_plan'},
+   ]},
+  {id:'sibling_plan',loc:'ROSE MOTEL — ROOM',speaker:'DAVID ROSE',char:'david',art:'motel',
+   text:"David has an actual plan. It involves Patrick's contacts, Stevie's logistics, and leveraging whatever cache the Rose name still has. It's a genuinely good plan. Don't tell him you think that.",
+   choices:[
+    {t:"Execute the plan immediately with David's full support",e:{fab:2,money:2,escape:4},n:'final_push'},
+    {t:"Add Stevie. More brains are objectively better.",e:{fab:1,money:1,escape:3},n:'stevie_trio'},
+   ]},
+  {id:'stevie_trio',loc:'ROSE MOTEL — LOBBY',speaker:'STEVIE BUDD',char:'stevie',art:'lobby',
+   text:"Stevie listens to the plan. Looks at David. Looks at you. 'I want to be clear — I'm helping you leave. Not leaving myself.' She pauses. 'Probably.'",
+   choices:[
+    {t:"'Stevie, you can come. Or not. We love you either way.' She looks away.",e:{fab:3,money:0,escape:3},n:'final_push'},
+    {t:"Focus. Execute the plan. Feelings later. Go.",e:{fab:1,money:0,escape:4},n:'final_push'},
+   ]},
+  {id:'viral_moment',loc:'ROSE MOTEL — ROOM',speaker:'ALEXIS ROSE',char:'alexis',art:'motel',
+   text:"A BuzzFeed journalist named Karen emails within 6 hours. She wants to write about 'one socialite's radical humility arc.' Rude framing. But also: perfect.",
+   choices:[
+    {t:"'Counter-pitch: Glow UP, not down. Take it or leave it.'",e:{fab:3,money:0,escape:2},n:'interview'},
+    {t:"Do the interview as-is. Any press. Any press at all.",e:{fab:0,money:2,escape:3},n:'interview'},
+   ]},
+  {id:'johnny_office',loc:'ROSE MOTEL — OFFICE',speaker:'JOHNNY ROSE',char:'johnny',art:'lobby',
+   text:"Dad is at his desk with spreadsheets, focused like a man rebuilding an empire one column at a time. He looks up. His whole face changes. 'Alexis.'",
+   choices:[
+    {t:"'Dad, I need to get out of here. Help me make an actual plan.'",e:{fab:0,money:1,escape:2},n:'johnny_plan'},
+    {t:"'Dad, do you have any emergency cash?' He sighs. He does.",e:{fab:0,money:3,escape:1},n:'johnny_cash'},
+    {t:"Just sit with him for a minute. No agenda.",e:{fab:2,money:0,escape:0},n:'town_square'},
+   ]},
+  {id:'johnny_plan',loc:'ROSE MOTEL — OFFICE',speaker:'JOHNNY ROSE',char:'johnny',art:'lobby',
+   text:"Johnny gets a legal pad and starts writing. This is the man who built a company from nothing. He still has it. 'Option 1: bus. Option 2: the Herb Ertlinger conference in Toronto...'",
+   choices:[
+    {t:"'The Toronto conference. How do I get on that list?'",e:{fab:1,money:0,escape:3},n:'moira_acting'},
+    {t:"'Dad — come to Toronto too. You belong there.'",e:{fab:2,money:1,escape:3},n:'johnny_together'},
+   ]},
+  {id:'johnny_cash',loc:'ROSE MOTEL — OFFICE',speaker:'JOHNNY ROSE',char:'johnny',art:'lobby',
+   text:"He finds $100 in a shoe. 'Don't tell your mother.' He hands it over. Then: 'You know you could stay, Alexis. We'd all like it if you stayed.' You know. But.",
+   choices:[
+    {t:"Take the money. Kiss his cheek. Go be who you are.",e:{fab:2,money:2,escape:2},n:'bus_stop'},
+    {t:"'Dad, I'll come back. I promise.' And you mean it.",e:{fab:3,money:1,escape:2},n:'bus_stop'},
+   ]},
+  {id:'johnny_together',loc:'ROSE MOTEL — OFFICE',speaker:'JOHNNY ROSE',char:'johnny',art:'lobby',
+   text:"Dad goes quiet for a long moment. 'I think about it every day. But your mother is here, and the motel...' He squeezes your hand. 'Go. Go while you can, sweetheart.'",
+   choices:[
+    {t:"This is everything. Go, with his blessing.",e:{fab:3,money:0,escape:3},n:'final_push'},
+   ]},
+  {id:'town_square',loc:'TOWN SQUARE',speaker:'ALEXIS ROSE',char:'alexis',art:'town',
+   text:"The town square. Ray is waving. Ronnie is building something. A dog is barking. It smells like pine and resignation. You have options.",
+   choices:[
+    {t:"Go to Café Tropical — Twyla always knows something useful",e:{fab:0,money:-1,escape:1},n:'twyla_cafe'},
+    {t:"Go to Rose Apothecary — check on Patrick (and David)",e:{fab:0,money:0,escape:1},n:'patrick_store'},
+    {t:"Find Ted at the vet clinic — he's always actually helpful",e:{fab:1,money:0,escape:1},n:'ted_vet'},
+    {t:"Talk to Ronnie — she knows this town better than anyone",e:{fab:-1,money:1,escape:1},n:'ronnie'},
+   ]},
+  {id:'twyla_cafe',loc:'CAFÉ TROPICAL',speaker:'TWYLA SANDS',char:'twyla',art:'cafe',
+   text:"Twyla slides you a coffee without asking. 'You look like you're planning something.' She's right. 'A travel rep from Toronto is coming through Thursday. She books influencer trips. I saved her a muffin.'",
+   choices:[
+    {t:"'TWYLA. You just saved my LIFE.' Wait for the rep.",e:{fab:2,money:0,escape:3},n:'karen_rep'},
+    {t:"'How do you always know exactly what I need?' 'Tips and instincts.'",e:{fab:1,money:0,escape:1},n:'twyla_wisdom'},
+    {t:"'Can I work a shift? I need bus money.'",e:{fab:-2,money:3,escape:1},n:'cafe_shift'},
+   ]},
+  {id:'twyla_wisdom',loc:'CAFÉ TROPICAL',speaker:'TWYLA SANDS',char:'twyla',art:'cafe',
+   text:"'I think if you really want to leave, Alexis, you just have to decide to leave. Like actually decide it. I know that sounds obvious. But most people don't actually decide.' Another muffin appears.",
+   choices:[
+    {t:"This is the most useful thing anyone has ever said to you.",e:{fab:2,money:0,escape:3},n:'final_push'},
+    {t:"'Twyla... do you ever want to leave?' She thinks for a while. 'Sometimes.'",e:{fab:1,money:0,escape:1},n:'town_square'},
+   ]},
+  {id:'cafe_shift',loc:'CAFÉ TROPICAL',speaker:'TWYLA SANDS',char:'twyla',art:'cafe',
+   text:"You worked the morning shift. Spilled oat milk twice. A customer said you were 'very enthusiastic.' Another said 'is that Alexis Rose?' like it was a question. Twyla gave you $35 and a hug.",
+   choices:[
+    {t:"Save every dollar. Dignity can wait.",e:{fab:-1,money:3,escape:1},n:'town_square'},
+    {t:"Spend $20 on a moisturizer. Non-negotiable. Save the rest.",e:{fab:2,money:1,escape:0},n:'town_square'},
+   ]},
+  {id:'karen_rep',loc:'CAFÉ TROPICAL',speaker:'ALEXIS ROSE',char:'alexis',art:'cafe',
+   text:"Karen from Toronto has arrived. She seems professional. Warm. You have been at this café for six hours and you look incredible and completely unhinged.",
+   choices:[
+    {t:"Full charm offensive. You have handled much harder rooms.",e:{fab:2,money:1,escape:4},n:'final_push'},
+    {t:"'I want to be your Schitt's Creek content creator. Based in Toronto.' Pause. She's interested.",e:{fab:1,money:2,escape:4},n:'final_push'},
+   ]},
+  {id:'patrick_store',loc:"ROSE APOTHECARY",speaker:'PATRICK BREWER',char:'patrick',art:'apothecary',
+   text:"Patrick is reorganizing displays with the focus of a man who finds genuine peace in small tasks. He looks up. 'Hey, Alexis.' Calm. Warm. Like a human cup of tea.",
+   choices:[
+    {t:"'Patrick, I need to get to the city. Do you have any contacts?'",e:{fab:0,money:0,escape:2},n:'patrick_music'},
+    {t:"'How are you SO well-adjusted here? Genuinely. Teach me.'",e:{fab:1,money:0,escape:1},n:'patrick_advice'},
+    {t:"'Do you know about the travel rep coming Thursday?'",e:{fab:0,money:0,escape:2},n:'karen_rep'},
+   ]},
+  {id:'patrick_music',loc:"ROSE APOTHECARY",speaker:'PATRICK BREWER',char:'patrick',art:'apothecary',
+   text:"'Yeah — actually. I know someone at a talent agency in Toronto. She owes me a favour from before I moved here.' He picks up his phone. 'I can text her right now if you want.'",
+   choices:[
+    {t:"'Patrick, please. Yes. Right now.' You actually grab his arm.",e:{fab:1,money:0,escape:4},n:'final_push'},
+    {t:"'Is David okay with you doing this?' Patrick smiles. 'David asked me to.'",e:{fab:3,money:0,escape:4},n:'final_push'},
+   ]},
+  {id:'patrick_advice',loc:"ROSE APOTHECARY",speaker:'PATRICK BREWER',char:'patrick',art:'apothecary',
+   text:"'You have to let yourself want things clearly. Not around wanting them, not performing it — just wanting them and working toward them.' He's talking about you AND David. Classic Patrick.",
+   choices:[
+    {t:"'That's annoyingly good advice.' Go be clear about what you want.",e:{fab:2,money:0,escape:2},n:'final_push'},
+    {t:"'Patrick, you're going to be such a good husband.' He genuinely lights up.",e:{fab:2,money:0,escape:1},n:'town_square'},
+   ]},
+  {id:'ted_vet',loc:"TED'S VETERINARY CLINIC",speaker:'TED MULLENS',char:'ted',art:'town',
+   text:"Ted is in his vet coat and looks thrilled to be alive. 'Alexis! Hey! Do you want to hold this bunny while I — ' 'TED. I need help escaping this town.' He puts the bunny down. 'Oh. Okay. Yeah. Let's figure this out.'",
+   choices:[
+    {t:"'Do you have any contacts? Resources? Anything?'",e:{fab:0,money:0,escape:2},n:'ted_connections'},
+    {t:"'Can I borrow your car?' 'Of course!' Ted is the best person alive.",e:{fab:0,money:0,escape:3},n:'ted_car'},
+    {t:"Hold the bunny for one moment. You've earned it.",e:{fab:2,money:0,escape:1},n:'town_square'},
+   ]},
+  {id:'ted_connections',loc:"TED'S VETERINARY CLINIC",speaker:'TED MULLENS',char:'ted',art:'town',
+   text:"'I have a conference in Vancouver! And my cousin runs a PR firm in Toronto — she's always looking for people with big personalities.' He pauses. 'That's you, by the way. As a compliment.'",
+   choices:[
+    {t:"'Ted, you beautiful genius. Call your cousin RIGHT NOW.'",e:{fab:2,money:1,escape:3},n:'final_push'},
+    {t:"'Ted, would you take me to the Vancouver conference?' He would. He absolutely would.",e:{fab:1,money:0,escape:3},n:'final_push'},
+   ]},
+  {id:'ted_car',loc:"TED'S VETERINARY CLINIC",speaker:'TED MULLENS',char:'ted',art:'town',
+   text:"He hands you his keys immediately. 'Tank is full. There's a granola bar in the glove box.' He thinks. 'Two granola bars. And — Alexis? You're going to do great. You always do.'",
+   choices:[
+    {t:"Take the keys, take the granola bars, drive directly to the city.",e:{fab:0,money:0,escape:5},n:'final_push'},
+    {t:"'Ted... you might be the nicest person in this whole town.' 'Oh gosh.'",e:{fab:3,money:0,escape:4},n:'final_push'},
+   ]},
+  {id:'ronnie',loc:'TOWN SQUARE',speaker:'RONNIE LEE',char:'ronnie',art:'outside',
+   text:"Ronnie is fixing a fence post and does not look up when you approach. 'Rose.' 'Ronnie.' Pause. 'You're trying to leave.' 'How did you — ' 'Everyone knows.'",
+   choices:[
+    {t:"'Can you help me or not?' 'Sure.' Just like that.",e:{fab:0,money:1,escape:2},n:'ronnie_help'},
+    {t:"'Does everyone KNOW? Oh my GOD.' 'Relax. It's a small town.'",e:{fab:-1,money:0,escape:1},n:'ronnie_help'},
+   ]},
+  {id:'ronnie_help',loc:'TOWN SQUARE',speaker:'RONNIE LEE',char:'ronnie',art:'outside',
+   text:"Ronnie knows a contractor who drives to the city every Friday morning. He has space. He'll take someone who doesn't talk too much. 'So you'd have to really commit to being quiet.' Pause. 'For you that'll be hard.'",
+   choices:[
+    {t:"'I can be quiet. I can be SO quiet.' 'No you can't.' 'No I can't. I'll try.'",e:{fab:1,money:0,escape:3},n:'final_push'},
+    {t:"'Ronnie, I genuinely like you.' 'I know.' She goes back to the fence post.",e:{fab:2,money:0,escape:2},n:'final_push'},
+   ]},
+  {id:'jocelyn_aunt',loc:"JOCELYN'S HOUSE",speaker:'JOCELYN SCHITT',char:'jocelyn',art:'town',
+   text:"Jocelyn LIGHTS UP when you walk in. 'ALEXIS! I've been making muffins — not like Twyla's, mine are different, I do a little chocolate chip — anyway yes, my Aunt Brenda is in Toronto and she LOVES a project!'",
+   choices:[
+    {t:"'Jocelyn. You beautiful person. Give me Aunt Brenda's number.'",e:{fab:2,money:0,escape:3},n:'final_push'},
+    {t:"Have a muffin first. You've been running on nothing.",e:{fab:1,money:0,escape:2},n:'roland_encounter'},
+   ]},
+  {id:'roland_encounter',loc:"SCHITTS RESIDENCE",speaker:'ROLAND SCHITT',char:'roland',art:'town',
+   text:"Roland wanders in beaming. 'Alexis! Great timing! What if you were on the Schitt's Creek Tourism Committee? As official ambassador?' Jocelyn mouths 'just say yes' behind his head.",
+   choices:[
+    {t:"'Roland, I would LOVE to be ambassador. Based in Toronto.' '...Sure!'",e:{fab:1,money:0,escape:3},n:'final_push'},
+    {t:"'This is not what I wanted but it is exactly what I need.' Tourism means travel.",e:{fab:0,money:0,escape:3},n:'final_push'},
+   ]},
+  {id:'ray_drive',loc:"RAY'S CAR",speaker:'RAY BUTANI',char:'ray',art:'highway',
+   text:"Ray is EXTREMELY excited to drive you. He has a playlist prepared. The playlist is called 'Romantic Country Drive (NOT THAT KIND — just vibes).' He shows you the title. You respect the clarification.",
+   choices:[
+    {t:"'Ray, I need to get to the actual city. Can you go that far?' 'I WOULD LOVE THAT.'",e:{fab:-1,money:-1,escape:3},n:'ray_city'},
+    {t:"'Play the playlist. Tell me about every property we pass.' He will tell you SO much.",e:{fab:0,money:0,escape:1},n:'ray_tour'},
+   ]},
+  {id:'ray_city',loc:"HIGHWAY — RAY'S CAR",speaker:'RAY BUTANI',char:'ray',art:'highway',
+   text:"Ray drives you to the city, talking about local real estate the entire way. At one point he pulls over to show you a 'really compelling barn.' You can see the skyline. You are so close.",
+   choices:[
+    {t:"Endure it. That is an actual skyline. With real buildings.",e:{fab:-1,money:0,escape:4},n:'final_push'},
+    {t:"'Ray, five stars, best driver in Ontario, please focus on the road.'",e:{fab:1,money:0,escape:4},n:'final_push'},
+   ]},
+  {id:'ray_tour',loc:'TOWN SQUARE',speaker:'RAY BUTANI',char:'ray',art:'town',
+   text:"Ray drove you around for 45 minutes. You now know every listing within 10 miles. Somehow this sparked an idea — 17 of his clients are city people who visit on weekends.",
+   choices:[
+    {t:"'Ray — could you connect me with one of those clients?' '17 of them!'",e:{fab:1,money:0,escape:2},n:'final_push'},
+    {t:"Never mind. Find another way.",e:{fab:0,money:0,escape:0},n:'town_square'},
+   ]},
+  {id:'brand_idea',loc:'ROSE MOTEL — ROOM',speaker:'ALEXIS ROSE',char:'alexis',art:'motel',
+   text:"A Toronto boutique buyer DMs you asking about wholesale for a bracelet you posted. A TORONTO buyer. You made that bracelet out of boredom. 'ALEXIS' — a lifestyle brand. Canadian-chic GOOP.",
+   choices:[
+    {t:"Go ALL IN. Pitch the brand. Get to Toronto for meetings.",e:{fab:3,money:2,escape:4},n:'final_push'},
+    {t:"Loop Patrick in — he knows retail and gives honest feedback.",e:{fab:1,money:1,escape:3},n:'patrick_store'},
+   ]},
+  {id:'borrowed_car',loc:'HIGHWAY — OUTSKIRTS',speaker:'ALEXIS ROSE',char:'alexis',art:'highway',
+   text:"You are driving Mr. Patterson's car on the highway. The radio is playing country. You are not a country person. But the road is real, and the city is out there.",
+   choices:[
+    {t:"Drive. Don't look back. Sorry Mr. Patterson.",e:{fab:0,money:0,escape:5},n:'final_push'},
+    {t:"Turn back. Leave the keys on the desk. Find the right way.",e:{fab:2,money:0,escape:0},n:'town_square'},
+   ]},
+  {id:'interview',loc:'CAFÉ TROPICAL',speaker:'TWYLA SANDS',char:'twyla',art:'cafe',
+   text:"The BuzzFeed journalist is here. Twyla gave her a welcome muffin basket. The journalist seems more charmed by Twyla than by you. Completely unacceptable. Also completely predictable.",
+   choices:[
+    {t:"Steer the interview FIRMLY back to your story. This is YOUR arc.",e:{fab:1,money:0,escape:3},n:'final_push'},
+    {t:"Include Twyla in the piece. 'This is the heart of the town.' Gracious AND strategic.",e:{fab:3,money:1,escape:3},n:'final_push'},
+   ]},
+  {id:'elmdale',loc:'ELMDALE — BUS STATION',speaker:'ALEXIS ROSE',char:'alexis',art:'highway',
+   text:"Elmdale is small. But it has a bus station. And a schedule. And a bus that goes to Toronto on Wednesdays and Fridays. Today is Thursday. Almost. So close.",
+   choices:[
+    {t:"Wait one more night. Elmdale is not the motel.",e:{fab:-1,money:-1,escape:3},n:'bus_stop'},
+    {t:"Find a room here and use the day to make more calls.",e:{fab:0,money:-1,escape:2},n:'phone_blitz'},
+   ]},
+  {id:'bus_stop',loc:"SCHITT'S CREEK — BUS STOP",speaker:'ALEXIS ROSE',char:'alexis',art:'highway',
+   text:"The bus stop bench has a splinter. There's a schedule. The next bus goes to Toronto. You have a ticket, a bag, and you're wearing heels at a rural Ontario bus stop. This is exactly who you are.",
+   choices:[
+    {t:"Get on the bus. No hesitation. You are ALEXIS ROSE.",e:{fab:0,money:-1,escape:4},n:'final_push'},
+    {t:"Text the whole family before you go. Just to say it.",e:{fab:3,money:0,escape:3},n:'family_goodbye'},
+   ]},
+  {id:'family_goodbye',loc:'ROSE MOTEL — LOBBY',speaker:'JOHNNY ROSE',char:'johnny',art:'lobby',
+   text:"Everyone came. Moira wore a wig for the occasion. David pretended he wasn't going to come and then came. Stevie stood in the back and gave you one single nod. It means everything.",
+   choices:[
+    {t:"Go. With all of them watching. Just go.",e:{fab:3,money:0,escape:4},n:'final_push'},
+   ]},
+  {id:'phone_blitz',loc:'ROSE MOTEL — ROOM',speaker:'ALEXIS ROSE',char:'alexis',art:'motel',
+   text:"You call 52 people. 41 don't answer. 8 say they 'heard about the situation.' 2 offer reality shows. 1 is your actual friend Klair who wires $200 and texts: 'you've survived worse. GO.'",
+   choices:[
+    {t:"Klair is right. Take the money. Get on the bus tomorrow.",e:{fab:1,money:2,escape:4},n:'final_push'},
+    {t:"The reality show: Rich Kids Redemption. Is this content? It's content.",e:{fab:0,money:2,escape:3},n:'final_push'},
+   ]},
+  {id:'cafe_travel_rep',loc:'CAFÉ TROPICAL',speaker:'TWYLA SANDS',char:'twyla',art:'cafe',
+   text:"Twyla has already saved Karen the travel rep a corner table and made her an oat milk latte. 'She liked it last time.' Twyla is, somehow, always three steps ahead of everyone.",
+   choices:[
+    {t:"Let Twyla introduce you. Best possible warm-up.",e:{fab:1,money:0,escape:3},n:'karen_rep'},
+    {t:"Walk straight to Karen yourself. No intermediary. Old Alexis.",e:{fab:2,money:0,escape:3},n:'karen_rep'},
+   ]},
+  // ═══════════════ FINALE ═══════════════
+  {id:'final_push',loc:'THE EDGE OF ESCAPE',speaker:'ALEXIS ROSE',char:'alexis',art:'city',
+   text:"You can feel it. The city is RIGHT THERE. This is the moment. One final push and you are actually, truly out. Not fake-hitchhiking-on-a-Tuesday out. For real, for good.",
+   choices:[
+    {t:"Call in every last favour and go. Don't look back. Not once.",e:{fab:1,money:0,escape:3},n:'ESCAPE'},
+    {t:"Post one final farewell story to Schitt's Creek. Make it CHIC.",e:{fab:3,money:0,escape:2},n:'ESCAPE'},
+    {t:"Walk out with nothing but your confidence. As is tradition.",e:{fab:2,money:0,escape:3},n:'ESCAPE'},
+   ]},
+];
+
+// ========== GAME ENGINE ==========
+const GO_REASONS = [
+  "David told you this would happen. He isn't saying it now but his face is saying it.",
+  "Moira delivered a 40-minute monologue on the dignity of staying put. No pauses.",
+  "You are now the permanent co-chair of the Schitt's Creek Tourism Committee.",
+  "Ray offered to drive you anywhere. You know what happens when Ray drives.",
+  "The town quietly absorbed you. This is your life now. Ew.",
+  "Ronnie said 'I told you so' without saying any words. Somehow.",
+  "Johnny made a spreadsheet of reasons you should stay. It was very compelling.",
+];
+const WIN_ENDINGS = [
+  "You made it to Toronto. You cried in a Tim Hortons. Undignified and perfect.",
+  "You escaped. A brand deal within 48 hours. You are SO back.",
+  "Freedom. You texted David a single ✨. He replied 'ew.' He loves you.",
+  "You're in a Toronto cab. The driver doesn't recognize you. It's WONDERFUL.",
+  "You called Patrick to say thank you. He said David made him do it. David denied everything.",
+  "Moira's fruit wine spokesperson role opens three more doors. The Rose name MEANS things.",
+];
+
+let state={fab:5,money:3,escape:0,day:1};
+let selIdx=0;
+let curChoices=[];
+
+function startGame(){
+  state={fab:5,money:3,escape:0,day:1};
+  ['title-screen','game-over','win-screen'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('scene').style.display='block';
+  drawTitleCanvas();
+  loadScene('start');
+}
+
+function loadScene(id){
+  if(id==='ESCAPE'){showWin();return;}
+  const sc=SCENES.find(s=>s.id===id);
+  if(!sc){showWin();return;}
+  document.getElementById('day-num').textContent=state.day;
+  document.getElementById('loc-tag').textContent='📍 '+sc.loc;
+  document.getElementById('speaker-name').textContent=sc.speaker;
+  document.getElementById('dialogue-text').textContent=sc.text;
+  ['fab','money','escape'].forEach(k=>document.getElementById('stat-'+k).textContent=Math.max(0,Math.min(10,state[k])));
+  updatePips();
+  drawBG(sc.art);
+  const pc=document.getElementById('portrait-canvas');
+  drawChar(pc,sc.char);
+  document.getElementById('portrait-name').textContent=sc.speaker;
+  const el=document.getElementById('choices');
+  el.innerHTML='';
+  curChoices=sc.choices;
+  selIdx=0;
+  sc.choices.forEach((ch,i)=>{
+    const btn=document.createElement('button');
+    btn.className='choice-btn';
+    btn.textContent=ch.t;
+    btn.onclick=()=>pick(ch);
+    el.appendChild(btn);
+  });
+  highlight(0);
+}
+
+function highlight(i){
+  document.querySelectorAll('.choice-btn').forEach((b,j)=>b.classList.toggle('active',j===i));
+}
+
+function pick(ch){
+  state.fab=Math.max(0,Math.min(10,state.fab+(ch.e.fab||0)));
+  state.money=Math.max(0,Math.min(10,state.money+(ch.e.money||0)));
+  state.escape=Math.max(0,Math.min(10,state.escape+(ch.e.escape||0)));
+  state.day++;
+  if(state.fab<=0||state.money<=0){showGameOver();return;}
+  if(state.escape>=10){showWin();return;}
+  loadScene(ch.n);
+}
+
+function updatePips(){
+  [{id:'pips-fab',cls:'gold',v:'fab'},{id:'pips-escape',cls:'',v:'escape'},{id:'pips-money',cls:'green',v:'money'}]
+  .forEach(({id,cls,v})=>{
+    const el=document.getElementById(id);el.innerHTML='';
+    for(let i=0;i<10;i++){const d=document.createElement('div');d.className='pip'+(i<state[v]?' on'+(cls?' '+cls:''):'');el.appendChild(d);}
+  });
+}
+
+function showGameOver(){
+  document.getElementById('scene').style.display='none';
+  document.getElementById('game-over').style.display='block';
+  document.getElementById('go-reason').textContent=GO_REASONS[Math.floor(Math.random()*GO_REASONS.length)];
+  const row=document.getElementById('cast-row');row.innerHTML='';
+  ['david','moira','johnny','stevie','twyla','roland','jocelyn','ted','ray','patrick','ronnie'].forEach(n=>{
+    const c=document.createElement('canvas');c.width=60;c.height=80;
+    c.style.cssText='width:50px;height:67px;image-rendering:pixelated;';
+    drawChar(c,n);row.appendChild(c);
+  });
+}
+
+function showWin(){
+  document.getElementById('scene').style.display='none';
+  document.getElementById('win-screen').style.display='block';
+  document.getElementById('win-reason').textContent=WIN_ENDINGS[Math.floor(Math.random()*WIN_ENDINGS.length)];
+  document.getElementById('final-fab').textContent=state.fab;
+  document.getElementById('final-days').textContent=state.day;
+  drawChar(document.getElementById('win-canvas'),'alexis');
+}
+
+function drawTitleCanvas(){
+  const tc=document.getElementById('title-canvas');
+  const ctx=tc.getContext('2d');
+  ctx.clearRect(0,0,168,90);
+  ctx.fillStyle='#1a0a2e';ctx.fillRect(0,0,168,90);
+  ctx.fillStyle='#8a2be2';ctx.fillRect(0,84,168,4);
+  // draw 7 cast members across the title
+  const cast=[['moira',0],['johnny',22],['alexis',46],['david',70],['stevie',94],['twyla',118],['ted',142]];
+  cast.forEach(([n,ox])=>{
+    const S=1.35;
+    ctx.save();ctx.scale(S,S);
+    SPR[n]&&SPR[n](ctx,Math.round(ox/S)+1,Math.round(20/S));
+    ctx.restore();
+  });
+}
+
+document.addEventListener('keydown',e=>{
+  const ts=document.getElementById('title-screen');
+  if(ts.style.display!=='none'&&!document.getElementById('scene').style.display){
+    if(e.key==='Enter')startGame();return;
+  }
+  if(document.getElementById('scene').style.display!=='block')return;
+  if(e.key==='ArrowDown'||e.key==='s'){selIdx=(selIdx+1)%curChoices.length;highlight(selIdx);e.preventDefault();}
+  else if(e.key==='ArrowUp'||e.key==='w'){selIdx=(selIdx-1+curChoices.length)%curChoices.length;highlight(selIdx);e.preventDefault();}
+  else if(e.key==='Enter'||e.key===' '){if(curChoices[selIdx])pick(curChoices[selIdx]);e.preventDefault();}
+});
+window.onload=()=>drawTitleCanvas();
+</script>
+</body>
+</html>
